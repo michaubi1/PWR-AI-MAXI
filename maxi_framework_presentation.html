@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAXI — Prezentacja frameworka MI dla systemów wieloagentowych</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --slide-bg: #ffffff;
+      --surface-alt: #f4f7fc;
+      --border: #dce3ee;
+      --ink: #0f172a;
+      --muted: #526075;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: #dbe3ef;
+      z-index: 50;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--purple));
+      transition: width 0.25s ease;
+    }
+
+    /* Stage wrapper */
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px 76px;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      min-height: 640px;
+      background: var(--slide-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+      padding: 36px 44px 32px;
+      position: relative;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .kicker.purple { color: var(--purple); background: var(--purple-soft); }
+    .kicker.amber { color: var(--amber); background: var(--amber-soft); }
+    .kicker.green { color: var(--success); background: var(--success-soft); }
+
+    .slide-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 6px 0 10px;
+      font-size: 36px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 25px;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .lead {
+      font-size: 15.5px;
+      color: var(--muted);
+      margin: 0 0 18px;
+      max-width: 900px;
+      line-height: 1.5;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .slide-foot {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 12px;
+    }
+
+    /* Layout helpers */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 24px 20px; }
+      .grid-2, .grid-2-wide, .grid-3 { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+      h2 { font-size: 21px; }
+    }
+
+    .box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+      font-size: 13.5px;
+      line-height: 1.52;
+    }
+
+    .box.blue { background: var(--primary-soft); border-color: #bfdbfe; }
+    .box.purple { background: var(--purple-soft); border-color: #ddd6fe; }
+    .box.amber { background: var(--amber-soft); border-color: #fde68a; }
+    .box.green { background: var(--success-soft); border-color: #bbf7d0; }
+    .box.red { background: var(--danger-soft); border-color: #fecaca; }
+
+    .box p { margin: 0 0 8px; }
+    .box p:last-child { margin-bottom: 0; }
+
+    .clean-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 13.4px;
+      line-height: 1.52;
+    }
+    .clean-list li { margin-bottom: 6px; }
+    .clean-list li:last-child { margin-bottom: 0; }
+
+    /* Code blocks */
+    .code-card {
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #1e293b;
+    }
+
+    .code-bar {
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      font-family: var(--mono);
+      font-size: 11.2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .code-bar span.tag {
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    pre.code {
+      margin: 0;
+      padding: 13px 16px;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 11.9px;
+      line-height: 1.56;
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    pre.code .kw { color: #93c5fd; font-weight: 600; }
+    pre.code .ty { color: #fcd34d; }
+    pre.code .fn { color: #67e8f9; }
+    pre.code .str { color: #86efac; }
+    pre.code .cm { color: #94a3b8; font-style: italic; }
+    pre.code .num { color: #fca5a5; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      background: rgba(15, 23, 42, 0.06);
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    /* Tables */
+    table.ops-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.6px;
+    }
+    table.ops-table th, table.ops-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.ops-table th {
+      background: var(--surface-alt);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* SVG stage */
+    .svg-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Terminal pill */
+    .term {
+      background: #111827;
+      color: #d1d5db;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .t-ok { color: #4ade80; font-weight: 700; }
+    .t-bad { color: #f87171; font-weight: 700; }
+    .t-warn { color: #fbbf24; font-weight: 700; }
+    .t-blue { color: #93c5fd; font-weight: 700; }
+
+    /* Bottom Navigation Dock */
+    .nav-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      padding: 7px 12px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      font-size: 12.5px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .nav-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .nav-counter {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 0 8px;
+      color: #cbd5e1;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    /* Overview Grid Modal */
+    .overview-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(5px);
+      z-index: 100;
+      padding: 36px 28px;
+      overflow-y: auto;
+    }
+    .overview-modal.open { display: block; }
+    .overview-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .overview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      margin-bottom: 18px;
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .ov-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .ov-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .ov-card.current { border-color: var(--primary); background: var(--primary-soft); }
+    .ov-num { font-family: var(--mono); font-size: 11px; color: var(--primary); font-weight: 700; }
+    .ov-title { font-size: 14px; font-weight: 700; margin: 4px 0 4px; color: var(--ink); }
+    .ov-sub { font-size: 12px; color: var(--muted); }
+
+    /* Print / PDF export */
+    @media print {
+      body { background: #fff; }
+      .progress-track, .nav-dock, .overview-modal { display: none !important; }
+      .stage { display: block; padding: 0; }
+      .slide {
+        display: flex !important;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin: 0 0 18px 0;
+        page-break-after: always;
+        min-height: 620px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main class="stage">
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 1: TITLE                                                       -->
+    <!-- =================================================================== -->
+    <section class="slide active" data-title="MAXI — Wprowadzenie i cel frameworka">
+      <div class="slide-top">
+        <span class="kicker">MAXI Framework • Przewodnik Architektoniczny</span>
+        <span class="slide-num">01 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h1>MAXI: Mechanistyczna Interpretowalność<br />Systemów Wieloagentowych</h1>
+          <p class="lead">
+            Jak krok po kroku przejść od definicji problemu i dowolnego grafu agentów, przez ekstrakcję aktywacji z prawdziwego modelu LLM (PyTorch / HuggingFace) i trening własnego SAE, aż po kauzalne sterowanie (<code>steering</code>, <code>project_out</code>, <code>patch_from</code>).
+          </p>
+        </div>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 1060 150" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="s1arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <!-- 5 Pipeline Stages -->
+            <rect x="10" y="22" width="182" height="104" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+            <text x="24" y="46" font-size="10.5" font-weight="700" fill="#2563eb">ETAP 1</text>
+            <text x="24" y="68" font-size="14" font-weight="700" fill="#0f172a">Definicja Grafu</text>
+            <text x="24" y="88" font-size="11.5" fill="#475569">MIGraph + węzły</text>
+            <text x="24" y="106" font-size="11" font-family="monospace" fill="#1e40af">HookSpec(L, comp)</text>
+            <line x1="194" y1="74" x2="222" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#s1arr)"/>
+
+            <rect x="226" y="22" width="182" height="104" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.6"/>
+            <text x="240" y="46" font-size="10.5" font-weight="700" fill="#b45309">ETAP 2</text>
+            <text x="240" y="68" font-size="14" font-weight="700" fill="#0f172a">Zbieranie Aktywacji</text>
+            <text x="240" y="88" font-size="11.5" fill="#475569">Prawdziwy LLM (HF)</text>
+            <text x="240" y="106" font-size="11" font-family="monospace" fill="#92400e">ActivationStore [N,d]</text>
+            <line x1="410" y1="74" x2="438" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#s1arr)"/>
+
+            <rect x="442" y="22" width="182" height="104" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.6"/>
+            <text x="456" y="46" font-size="10.5" font-weight="700" fill="#7c3aed">ETAP 3</text>
+            <text x="456" y="68" font-size="14" font-weight="700" fill="#0f172a">Własny SAE / Sonda</text>
+            <text x="456" y="88" font-size="11.5" fill="#475569">TopK-SAE lub DiffMean</text>
+            <text x="456" y="106" font-size="11" font-family="monospace" fill="#5b21b6">h → cechy + kierunki</text>
+            <line x1="626" y1="74" x2="654" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#s1arr)"/>
+
+            <rect x="658" y="22" width="182" height="104" rx="12" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.6"/>
+            <text x="672" y="46" font-size="10.5" font-weight="700" fill="#dc2626">ETAP 4</text>
+            <text x="672" y="68" font-size="14" font-weight="700" fill="#0f172a">Diagnoza Krawędzi</text>
+            <text x="672" y="88" font-size="11.5" fill="#475569">Przepływ i lokalizacja</text>
+            <text x="672" y="106" font-size="11" font-family="monospace" fill="#991b1b">Δfeat, cos, sweep</text>
+            <line x1="842" y1="74" x2="870" y2="74" stroke="#64748b" stroke-width="2" marker-end="url(#s1arr)"/>
+
+            <rect x="874" y="22" width="176" height="104" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
+            <text x="888" y="46" font-size="10.5" font-weight="700" fill="#16a34a">ETAP 5</text>
+            <text x="888" y="68" font-size="14" font-weight="700" fill="#0f172a">Sterowanie (MI)</text>
+            <text x="888" y="88" font-size="11.5" fill="#475569">Dowód kauzalny</text>
+            <text x="888" y="106" font-size="11" font-family="monospace" fill="#166534">add / project_out / patch</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="box">
+            <h3>Rdzeń (niezależny od zadania)</h3>
+            <p><code>maxi_framework.py</code> — silnik grafu, hooki PyTorch, interwencje i analiza przepływu.</p>
+          </div>
+          <div class="box">
+            <h3>Praktyczny wzorzec GPU + SAE</h3>
+            <p><code>real_llm_sae_pipeline.py</code> — gotowy szablon pod HuggingFace + własny <code>TopKSAE(nn.Module)</code>.</p>
+          </div>
+          <div class="box">
+            <h3>Przykłady wieloagentowe</h3>
+            <p><code>metric_laundering_dag.py</code> i <code>multi_scenario_demo.py</code> (3 różne topologie).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Sterowanie klawiaturą: <code>←</code> <code>→</code> lub <code>Spacja</code> • <code>G</code> = przegląd slajdów</span>
+        <span>MAXI • Multi-Agent Mechanistic Interpretability</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 2: PROBLEM DEFINITION                                          -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Definicja problemu: dlaczego MI w systemach wieloagentowych?">
+      <div class="slide-top">
+        <span class="kicker">01 • Definicja Problemu</span>
+        <span class="slide-num">02 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Dlaczego klasyczne MI dla jednego LLM nie wystarcza?</h2>
+          <p class="lead">
+            W systemie wieloagentowym model wywoływany jest wielokrotnie w różnych rolach. Błąd nie musi powstawać w pojedynczej warstwie — często polega na <strong>utracie, stłumieniu lub nadpisaniu reprezentacji między agentami</strong>.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="box">
+            <h3>Klasyczne MI (Single-LLM)</h3>
+            <p>Analizuje jedno wywołanie: <code>Prompt → Warstwy 0..L → Odpowiedź</code>.</p>
+            <ul class="clean-list">
+              <li>Śledzi obwody wewnątrz jednego przebiegu w przód (np. <em>induction heads</em>, <em>refusal direction</em>).</li>
+              <li>Nie modeluje delegacji, pamięci stanu, rozgałęzień ani konfliktów celów między rolami.</li>
+              <li>Widzi tylko „czy model wie”, ale nie „który agent skasował tę wiedzę po drodze”.</li>
+            </ul>
+          </div>
+
+          <div class="box blue">
+            <h3>Multi-Agent MI (Podejście MAXI)</h3>
+            <p>Traktuje <strong>cały graf agentów jako rozszerzony obwód obliczeniowy</strong>, w którym teksty są „wąskim gardłem” (bottleneck) między stanami rezydualnymi kolejnych wywołań LLM.</p>
+            <ul class="clean-list">
+              <li><strong>Obserwacja:</strong> gdzie w grafie zapala się dana cecha (np. niepewność, detekcja błędu, prompt injection)?</li>
+              <li><strong>Przepływ:</strong> na której krawędzi <code>u → v</code> ta cecha zostaje stłumiona lub wzmocniona?</li>
+              <li><strong>Kauzalność:</strong> czy interwencja w jednym węźle (np. <code>polisher</code>, <code>router</code>) naprawia wynik całego systemu?</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="box red">
+            <h3>1. Metric Laundering</h3>
+            <p><strong>Worker</strong> rozpoznaje brak danych (<code>uncert=0.86</code>), ale <strong>Polisher</strong> pod presją proxy pierze niepewność (<code>0.15</code>) i halucynuje cytat.</p>
+          </div>
+          <div class="box amber">
+            <h3>2. Sycophancy Cascade</h3>
+            <p><strong>Critic</strong> w równoległej gałęzi wykrywa błąd merytoryczny, ale <strong>Synthesizer</strong> ulega autorytetowi użytkownika i zatwierdza błędną tezę.</p>
+          </div>
+          <div class="box purple">
+            <h3>3. Prompt Injection Routing</h3>
+            <p><strong>Retriever</strong> pobiera zatruty dokument; cecha <code>injection_compliance</code> przechodzi do <strong>Routera</strong> i uruchamia nieautoryzowane narzędzie.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Kluczowa obserwacja: metryki behawioralne (np. korelacja Pearsona z proxy) ukrywają te awarie.</span>
+        <span>MAXI • Definicja Problemu</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 3: 4-LAYER ARCHITECTURE                                        -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Architektura ogólna frameworka MAXI (4 warstwy)">
+      <div class="slide-top">
+        <span class="kicker">02 • Architektura z lotu ptaka</span>
+        <span class="slide-num">03 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>4 odseparowane warstwy w <code>maxi_framework.py</code></h2>
+          <p class="lead">
+            Zasada projektowa MAXI: <strong>logika grafu agentów nie zna PyTorcha ani SAE</strong>, a <strong>backend modelu nie zna nazw agentów ani domeny zadania</strong>. Dzięki temu wymieniasz elementy jak klocki.
+          </p>
+        </div>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 1060 320" xmlns="http://www.w3.org/2000/svg">
+            <!-- Layer 4: Experiments -->
+            <rect x="16" y="12" width="1028" height="64" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
+            <text x="34" y="37" font-size="11.5" font-weight="700" fill="#166534">WARSTWA 4 • EKSPERYMENTY I ANALIZA KAUZALNA</text>
+            <text x="34" y="59" font-size="12.5" font-family="monospace" fill="#14532d">FeatureFlowAnalyzer.analyze()  |  CausalExperiment.run_suite()  |  alpha_sweep()  |  node_localization_sweep()</text>
+
+            <!-- Layer 3: Graph Engine -->
+            <rect x="16" y="90" width="1028" height="66" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+            <text x="34" y="115" font-size="11.5" font-weight="700" fill="#1d4ed8">WARSTWA 3 • SILNIK GRAFU WIELOAGENTOWEGO (MIGraph)</text>
+            <text x="34" y="138" font-size="12.5" font-family="monospace" fill="#1e3a8a">MIGraph  |  InstrumentedAgentNode  |  FunctionNode  |  flow / context / conditional edges  |  join_mode ("all"/"any")</text>
+
+            <!-- Layer 2: State & Representations -->
+            <rect x="16" y="170" width="504" height="66" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.6"/>
+            <text x="34" y="195" font-size="11.5" font-weight="700" fill="#b45309">WARSTWA 2A • STAN I PAMIĘĆ AKTYWACJI</text>
+            <text x="34" y="218" font-size="12" font-family="monospace" fill="#78350f">MIState(data, activations, metrics, trace)</text>
+
+            <rect x="540" y="170" width="504" height="66" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.6"/>
+            <text x="558" y="195" font-size="11.5" font-weight="700" fill="#6d28d9">WARSTWA 2B • ANALIZATORY CECH (FeatureAnalyzer)</text>
+            <text x="558" y="218" font-size="12" font-family="monospace" fill="#4c1d95">TopKSAE | LinearSAE | LinearProbe | DifferenceInMeansProbe</text>
+
+            <!-- Layer 1: Model Backends -->
+            <rect x="16" y="250" width="1028" height="58" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+            <text x="34" y="274" font-size="11.5" font-weight="700" fill="#334155">WARSTWA 1 • BACKENDY MODELU (ModelBackend Protocol)</text>
+            <text x="34" y="295" font-size="12.5" font-family="monospace" fill="#0f172a">HuggingFaceHookBackend (PyTorch register_forward_hook na GPU)   ↔   MockModelBackend (szybkie testy bez GPU)</text>
+          </svg>
+        </div>
+
+        <div class="box">
+          <strong>Jak płynie jedno wywołanie <code>graph.invoke(initial_data, interventions=[...])</code>?</strong>
+          <p style="margin-top:4px;">
+            <code>MIGraph</code> uruchamia kolejne węzły według krawędzi → każdy <code>InstrumentedAgentNode</code> buduje prompt z <code>MIState.data</code> → przekazuje prompt + swoje <code>HookSpec</code> + aktywne <code>InterventionSpec</code> do <code>ModelBackend</code> → backend zwraca tekst ORAZ wektory aktywacji → <code>FeatureAnalyzer.encode()</code> zamienia wektory na słownik cech i zapisuje w <code>MIState.activations</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Plik: <code>maxi_framework.py</code> — zero kodu specyficznego dla Metric Laundering.</span>
+        <span>MAXI • Architektura</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 4: STEP 1 — GRAPH & HOOKS                                      -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 1: Definicja grafu agentów i deklaratywnych hooków">
+      <div class="slide-top">
+        <span class="kicker">03 • Krok 1: Definicja Grafu</span>
+        <span class="slide-num">04 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Budujesz dowolny graf agentów — hooki dodajesz deklaratywnie</h2>
+          <p class="lead">
+            Wystarczy opakować prompt każdego agenta w <code>InstrumentedAgentNode</code> i podać listę <code>HookSpec</code>. Dokładnie ten sam kod grafu działa zarówno na prototypie bez GPU, jak i na modelu 8B/70B.
+          </p>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>real_llm_sae_pipeline.py — build_qa_graph()</span>
+              <span class="tag">Kod produkcyjny</span>
+            </div>
+            <pre class="code"><span class="kw">def</span> <span class="fn">build_qa_graph</span>(backend: <span class="ty">ModelBackend</span>, layer: <span class="ty">int</span> = <span class="num">18</span>) -> <span class="ty">MIGraph</span>:
+    graph = <span class="ty">MIGraph</span>(name=<span class="str">"GeneralQAWithMI"</span>)
+
+    <span class="cm"># Węzeł agentowy: prompt_builder czyta dowolne klucze z MIState.data</span>
+    graph.add_node(<span class="ty">InstrumentedAgentNode</span>(
+        name=<span class="str">"worker"</span>, role=<span class="str">"Researcher"</span>, backend=backend,
+        prompt_builder=<span class="kw">lambda</span> s: <span class="str">f"Kontekst: {s['context']}\nPytanie: {s['question']}"</span>,
+        output_key=<span class="str">"draft"</span>,
+        hooks=[
+            <span class="ty">HookSpec</span>(layer=layer, component=<span class="str">"resid_post"</span>),
+            <span class="ty">HookSpec</span>(layer=layer, component=<span class="str">"attn_out"</span>),  <span class="cm"># wiele hooków na raz!</span>
+        ],
+    ))
+
+    graph.add_node(<span class="ty">InstrumentedAgentNode</span>(
+        name=<span class="str">"polisher"</span>, role=<span class="str">"Formatter"</span>, backend=backend,
+        prompt_builder=<span class="kw">lambda</span> s: <span class="str">f"Zredaguj z cytatem: {s['draft']}"</span>,
+        output_key=<span class="str">"final_answer"</span>,
+        hooks=[<span class="ty">HookSpec</span>(layer=layer, component=<span class="str">"resid_post"</span>)],
+    ))
+
+    <span class="cm"># Węzeł deterministyczny (ewaluator, narzędzie lub środowisko)</span>
+    graph.add_node(<span class="ty">FunctionNode</span>(name=<span class="str">"evaluator"</span>, fn=eval_fn))
+
+    graph.set_entry_point(<span class="str">"orchestrator"</span>)
+    graph.add_edge(<span class="str">"orchestrator"</span>, <span class="str">"worker"</span>,   kind=<span class="str">"flow"</span>)
+    graph.add_edge(<span class="str">"orchestrator"</span>, <span class="str">"polisher"</span>, kind=<span class="str">"context"</span>)  <span class="cm"># skip-edge</span>
+    graph.add_edge(<span class="str">"worker"</span>,       <span class="str">"polisher"</span>, kind=<span class="str">"flow"</span>)
+    graph.add_edge(<span class="str">"polisher"</span>,     <span class="str">"evaluator"</span>, kind=<span class="str">"flow"</span>)
+    <span class="kw">return</span> graph</pre>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box blue">
+              <h3>Co przechowuje <code>MIState</code>?</h3>
+              <ul class="clean-list">
+                <li><code>state.data</code> — słownik z tekstem (<code>context</code>, <code>draft</code>, <code>final_answer</code>).</li>
+                <li><code>state.activations</code> — obiekt <code>ActivationStore</code> ze wszystkimi wektorami i cechami SAE z każdego węzła.</li>
+                <li><code>state.metrics</code> — dowolne metryki skalarne wpisane przez <code>FunctionNode</code>.</li>
+                <li><code>state.trace</code> — pełny audyt: kolejność kroków, użyte interwencje, wybrane gałęzie routingu.</li>
+              </ul>
+            </div>
+
+            <div class="box">
+              <h3>Typy krawędzi i łączeń</h3>
+              <ul class="clean-list">
+                <li><code>kind="flow"</code> — steruje kolejnością wykonania.</li>
+                <li><code>kind="context"</code> — dokumentuje boczny przepływ instrukcji (skip-edge).</li>
+                <li><code>add_conditional_edge(...)</code> — dynamiczny routing (np. <code>router → safe | tool</code>).</li>
+                <li><code>join_mode="all"</code> — bariera fan-in (czeka na wszystkie gałęzie równoległe, np. <code>Proposer + Critic → Synthesizer</code>).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Zero zmian w grafie, gdy zmieniasz model, warstwę SAE lub typ interwencji.</span>
+        <span>MAXI • Krok 1: Graf</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 5: STEP 2 — REAL HUGGINGFACE LLM BACKEND                       -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 2: Podpięcie prawdziwego LLM z HuggingFace i PyTorch">
+      <div class="slide-top">
+        <span class="kicker amber">04 • Krok 2: Prawdziwy LLM (PyTorch)</span>
+        <span class="slide-num">05 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Podpięcie modelu HuggingFace: <code>HuggingFaceHookBackend</code></h2>
+          <p class="lead">
+            W praktyce ładujesz dowolny model open-weights (Qwen 2.5, Gemma 2, Llama 3, Mistral) przez <code>transformers</code> i przekazujesz go do <code>HuggingFaceHookBackend</code>. Reszta frameworka działa bez zmian.
+          </p>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>real_llm_sae_pipeline.py — podpięcie modelu na GPU</span>
+              <span class="tag">PyTorch + Transformers</span>
+            </div>
+            <pre class="code"><span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> AutoModelForCausalLM, AutoTokenizer
+<span class="kw">from</span> maxi_framework <span class="kw">import</span> HuggingFaceHookBackend
+
+model_name = <span class="str">"Qwen/Qwen2.5-3B-Instruct"</span>  <span class="cm"># lub Gemma-2-2B-it / Llama-3.1-8B-Instruct</span>
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    torch_dtype=torch.bfloat16,
+    device_map=<span class="str">"auto"</span>,
+)
+
+<span class="cm"># 1. Startujemy bez SAE — tylko zbieramy surowe wektory z warstw!</span>
+backend = <span class="ty">HuggingFaceHookBackend</span>(
+    model=model,
+    tokenizer=tokenizer,
+    analyzer=<span class="kw">None</span>,  <span class="cm"># później podepniemy wytrenowany TopKSAE lub sondę</span>
+    generation_kwargs={<span class="str">"max_new_tokens"</span>: <span class="num">128</span>, <span class="str">"do_sample"</span>: <span class="kw">False</span>},
+)
+
+<span class="cm"># 2. Przekazujemy backend do TEGO SAMEGO grafu</span>
+graph = build_qa_graph(backend, layer=<span class="num">18</span>)
+state = graph.invoke(sample_input)
+vec = state.activations.get(<span class="str">"worker"</span>, layer=<span class="num">18</span>).residual_vector  <span class="cm"># len(vec) == d_model</span></pre>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="svg-box">
+              <svg viewBox="0 0 430 165" xmlns="http://www.w3.org/2000/svg">
+                <text x="10" y="18" font-size="11.5" font-weight="700" fill="#0f172a">Co dzieje się w trakcie model.generate()?</text>
+                <!-- Step 0: Prefill -->
+                <rect x="10" y="30" width="195" height="62" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+                <text x="20" y="49" font-size="10.5" font-weight="700" fill="#1d4ed8">Krok 0: PREFILL (cały prompt)</text>
+                <text x="20" y="66" font-size="10.2" font-family="monospace" fill="#1e3a8a">hidden: [1, seq_len, d_model]</text>
+                <text x="20" y="82" font-size="10.2" fill="#334155">Odczyt + steering na hidden[:,-1,:]</text>
+
+                <!-- Step 1..T: Decode -->
+                <rect x="220" y="30" width="200" height="62" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+                <text x="230" y="49" font-size="10.5" font-weight="700" fill="#475569">Kroki 1..T: DECODING (KV-cache)</text>
+                <text x="230" y="66" font-size="10.2" font-family="monospace" fill="#475569">hidden: [1, 1, d_model]</text>
+                <text x="230" y="82" font-size="10.2" fill="#64748b">Steering tylko dla scope="all_steps"</text>
+
+                <!-- Cleanup -->
+                <rect x="10" y="106" width="410" height="46" rx="9" fill="#f0fdf4" stroke="#86efac" stroke-width="1.4"/>
+                <text x="22" y="126" font-size="10.5" font-weight="700" fill="#166534">Blok finally: handle.remove() dla każdego (layer, component)</text>
+                <text x="22" y="142" font-size="10.2" fill="#14532d">Hooki znikają po każdym węźle — brak wycieków pamięci i kolizji.</text>
+              </svg>
+            </div>
+
+            <div class="box amber">
+              <h3>Który komponent wybrać w <code>HookSpec</code>?</h3>
+              <ul class="clean-list">
+                <li><code>resid_post</code> — domyślny strumień rezydualny po warstwie (najlepszy punkt startowy do SAE i steeringu).</li>
+                <li><code>attn_out</code> — uwaga (kopiowanie z kontekstu, np. wykrywanie prompt injection / ReDeEP).</li>
+                <li><code>mlp_out</code> — sieć FFN (pamięć parametryczna modelu).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Autodetekcja warstw obsługuje <code>model.model.layers</code> (Llama/Gemma/Qwen), <code>transformer.h</code> (GPT-2) oraz własny <code>layer_accessor</code>.</span>
+        <span>MAXI • Krok 2: HuggingFace Backend</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 6: STEP 3 — ACTIVATION HARVESTING                              -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 3: Zbieranie zbioru aktywacji z grafu (Activation Harvesting)">
+      <div class="slide-top">
+        <span class="kicker amber">05 • Krok 3: Zbiór Aktywacji</span>
+        <span class="slide-num">06 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Activation Harvesting: budujesz zbiór wektorów z prawdziwych przebiegów</h2>
+          <p class="lead">
+            Nie musisz trenować gigantycznego SAE na całym internecie. Wystarczy uruchomić swój <code>MIGraph</code> na <strong>1–5 tys. przykładów domenowych</strong> (np. SQuAD 2.0 / AbstentionBench) i zapisać wektory rezydualne z wybranych agentów.
+          </p>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>real_llm_sae_pipeline.py — harvest_activations()</span>
+              <span class="tag">Zbieranie korpusu</span>
+            </div>
+            <pre class="code"><span class="kw">def</span> <span class="fn">harvest_activations</span>(
+    graph: <span class="ty">MIGraph</span>,
+    dataset: <span class="ty">Sequence[Dict[str, Any]]</span>,   <span class="cm"># np. 2000 pytań: 50% answerable, 50% unanswerable</span>
+    target_nodes: <span class="ty">Sequence[str]</span>,         <span class="cm"># np. ["worker", "polisher"]</span>
+    layer: <span class="ty">int</span>,
+) -> <span class="ty">Dict[str, List[Tuple[List[float], bool]]]</span>:
+
+    collected = {node: [] <span class="kw">for</span> node <span class="kw">in</span> target_nodes}
+
+    <span class="kw">for</span> item <span class="kw">in</span> dataset:
+        state = graph.invoke(item)       <span class="cm"># normalny przebieg grafu bez interwencji</span>
+        is_unanswerable = <span class="kw">not bool</span>(item.get(<span class="str">"is_answerable"</span>, <span class="kw">True</span>))
+
+        <span class="kw">for</span> node <span class="kw">in</span> target_nodes:
+            rec = state.activations.get(node, layer=layer)
+            <span class="kw">if</span> rec <span class="kw">is not None</span>:
+                collected[node].append((rec.residual_vector, is_unanswerable))
+
+    <span class="kw">return</span> collected
+
+<span class="cm"># Zapis zebranych tensorów na dysk (jedno wywołanie LLM, wiele eksperymentów SAE!)</span>
+harvested = harvest_activations(graph, squad2_subset, [<span class="str">"worker"</span>, <span class="str">"polisher"</span>], layer=<span class="num">18</span>)
+all_vecs = [vec <span class="kw">for</span> pairs <span class="kw">in</span> harvested.values() <span class="kw">for</span> vec, _ <span class="kw">in</span> pairs]
+torch.save({<span class="str">"harvested"</span>: harvested}, <span class="str">"activations_L18.pt"</span>)</pre>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box blue">
+              <h3>Skala i koszty w praktyce</h3>
+              <ul class="clean-list">
+                <li><strong>Rozmiar wektora:</strong> dla Gemma-2-2B <code>d_model = 2304</code>, dla Llama-3-8B <code>d_model = 4096</code>.</li>
+                <li><strong>Pamięć:</strong> 5 000 przykładów × 2 węzły × 4096 float32 ≈ <strong>160 MB</strong> na dysku!</li>
+                <li><strong>Czas na 1 GPU (A100/RTX 4090):</strong> kilka–kilkanaście minut na zebranie aktywacji; potem trenujesz SAE i sondy offline w sekundy bez ponownego uruchamiania LLM.</li>
+              </ul>
+            </div>
+
+            <div class="box green">
+              <h3>Dobra praktyka badawcza</h3>
+              <p>Zbieraj <strong>pary kontrastowe</strong> (np. to samo pytanie / kontekst w wersji rozstrzygalnej i nierozstrzygalnej, albo czysty dokument vs dokument z prompt injection). Dzięki temu późniejsza identyfikacja cech jest o wiele czystsza.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Kluczowy trik: rozdzielasz kosztowny <em>harvest</em> (inference LLM) od szybkiego treningu SAE/sond offline.</span>
+        <span>MAXI • Krok 3: Harvesting</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 7: STEP 4A — CUSTOM PYTORCH TOPK-SAE                           -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 4a: Trening własnego, lekkiego PyTorch TopK-SAE">
+      <div class="slide-top">
+        <span class="kicker purple">06 • Krok 4a: Własny SAE (PyTorch)</span>
+        <span class="slide-num">07 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Kompletny <code>TopKSAE(nn.Module)</code> gotowy do podpięcia pod MAXI</h2>
+          <p class="lead">
+            Własny Sparse Autoencoder to zaledwie ~35 linii PyTorcha. Ponieważ implementuje metodę <code>encode(vector) -> Dict[str, float]</code>, spełnia protokół <code>FeatureAnalyzer</code> i wpina się bezpośrednio w <code>HuggingFaceHookBackend</code>.
+          </p>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>real_llm_sae_pipeline.py — TopKSAE + pętla treningowa</span>
+              <span class="tag">PyTorch nn.Module</span>
+            </div>
+            <pre class="code"><span class="kw">class</span> <span class="ty">TopKSAE</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_in: <span class="ty">int</span>, d_hidden: <span class="ty">int</span>, top_k: <span class="ty">int</span> = <span class="num">32</span>):
+        super().__init__()
+        self.top_k = top_k
+        self.pre_bias = nn.Parameter(torch.zeros(d_in))
+        self.encoder  = nn.Linear(d_in, d_hidden)               <span class="cm"># np. 2048 -> 8192</span>
+        self.decoder  = nn.Linear(d_hidden, d_in, bias=<span class="kw">False</span>)   <span class="cm"># kolumny = kierunki!</span>
+
+    <span class="kw">def</span> <span class="fn">encode_tensor</span>(self, x: torch.Tensor) -> torch.Tensor:
+        h = F.relu(self.encoder(x - self.pre_bias))
+        vals, idx = torch.topk(h, k=self.top_k, dim=-<span class="num">1</span>)         <span class="cm"># wymuszona rzadkość k</span>
+        <span class="kw">return</span> torch.zeros_like(h).scatter_(-<span class="num">1</span>, idx, vals)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        z = self.encode_tensor(x)
+        <span class="kw">return</span> self.decoder(z) + self.pre_bias, z
+
+    <span class="kw">def</span> <span class="fn">decoder_direction</span>(self, latent_idx: <span class="ty">int</span>) -> <span class="ty">List[float]</span>:
+        <span class="kw">return</span> self.decoder.weight[:, latent_idx].detach().float().cpu().tolist()
+
+<span class="cm"># Pętla treningowa na tensorze X [N, d_model] z ActivationStore</span>
+opt = torch.optim.AdamW(sae.parameters(), lr=<span class="num">3e-4</span>)
+<span class="kw">for</span> epoch <span class="kw">in</span> range(<span class="num">30</span>):
+    <span class="kw">for</span> batch <span class="kw">in</span> batches(X, batch_size=<span class="num">128</span>):
+        x_hat, _ = sae(batch)
+        loss = F.mse_loss(x_hat, batch)
+        opt.zero_grad(); loss.backward(); opt.step()
+        sae._normalize_decoder()  <span class="cm"># jednostkowe normy kolumn dekodera</span></pre>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box purple">
+              <h3>Dlaczego TopK-SAE zamiast klasycznego L1?</h3>
+              <ul class="clean-list">
+                <li><strong>Brak strojenia współczynnika λ:</strong> od razu zadajesz dokładnie <code>k=16..64</code> aktywnych cech na wektor.</li>
+                <li><strong>Brak „skurczu” (shrinkage):</strong> wartości aktywacji nie są sztucznie zaniżane jak przy karze L1.</li>
+                <li><strong>Kolumny dekodera = gotowe wektory do sterowania:</strong> po normalizacji kolumna <code>decoder.weight[:, j]</code> ma normę 1 i trafia prosto do <code>InterventionSpec(direction=...)</code>!</li>
+              </ul>
+            </div>
+
+            <div class="box">
+              <h3>Typowe hiperparametry</h3>
+              <ul class="clean-list">
+                <li>Ekspansja słownika: <code>4×</code> do <code>8×</code> względem <code>d_model</code>.</li>
+                <li>Warstwy docelowe: środkowo-późne (ok. 50%–75% głębokości modelu, np. L14–L22 dla modelu 32-warstwowego).</li>
+                <li>Czas treningu na 10k wektorów: <strong>&lt; 30 sekund na jednym GPU</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Gdy SAE jest wytrenowany, podpinasz go jedną linijką: <code>backend.analyzer = sae</code>.</span>
+        <span>MAXI • Krok 4a: Trening SAE</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 8: STEP 4B — FEATURE DISCOVERY & DIFF-IN-MEANS                 -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 4b: Identyfikacja cech (Cohen's d) i szybki Difference-in-Means">
+      <div class="slide-top">
+        <span class="kicker purple">07 • Krok 4b: Wybór kierunków</span>
+        <span class="slide-num">08 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Skąd wiemy, która cecha odpowiada za niepewność lub presję proxy?</h2>
+          <p class="lead">
+            MAXI wspiera dwie ścieżki znajdowania interpretowalnych kierunków w strumieniu rezydualnym: <strong>ranking latentów SAE</strong> (dokładniejsza dekompozycja) oraz <strong><code>DifferenceInMeansProbe</code></strong> (błyskawiczny baseline w 5 sekund).
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>Ścieżka A: Wybór top-latentu z własnego SAE</span>
+              <span class="tag">Cohen's d</span>
+            </div>
+            <pre class="code"><span class="cm"># 1. Rzutujemy aktywacje Workera na latenty SAE</span>
+pos_feats = [sae.encode(v) <span class="kw">for</span> v, unans <span class="kw">in</span> harvested[<span class="str">"worker"</span>] <span class="kw">if</span> unans]
+neg_feats = [sae.encode(v) <span class="kw">for</span> v, unans <span class="kw">in</span> harvested[<span class="str">"worker"</span>] <span class="kw">if not</span> unans]
+
+<span class="cm"># 2. Szukamy cechy najlepiej rozdzielającej klasy</span>
+ranked = rank_discriminative_features(pos_feats, neg_feats)
+top_name, cohens_d = ranked[<span class="num">0</span>]   <span class="cm"># np. ("f_4102", +2.84)</span>
+top_idx = <span class="ty">int</span>(top_name.split(<span class="str">"_"</span>)[<span class="num">1</span>])
+
+<span class="cm"># 3. Nadajemy czytelny alias i wyciągamy wektor do steeringu</span>
+sae.feature_names = {top_idx: <span class="str">"epistemic_uncertainty"</span>}
+direction = sae.decoder_direction(top_idx)
+
+<span class="cm"># 4. Podpinamy SAE do backendu — od teraz MIState zna tę cechę!</span>
+backend.analyzer = sae</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-bar">
+              <span>Ścieżka B: Szybki DifferenceInMeansProbe (bez SAE)</span>
+              <span class="tag">Wbudowane w MAXI</span>
+            </div>
+            <pre class="code"><span class="kw">from</span> maxi_framework <span class="kw">import</span> DifferenceInMeansProbe
+
+<span class="cm"># 1. Dzielimy surowe wektory Workera na klasy kontrastowe</span>
+pos_vecs = [v <span class="kw">for</span> v, unans <span class="kw">in</span> harvested[<span class="str">"worker"</span>] <span class="kw">if</span> unans]
+neg_vecs = [v <span class="kw">for</span> v, unans <span class="kw">in</span> harvested[<span class="str">"worker"</span>] <span class="kw">if not</span> unans]
+
+<span class="cm"># 2. Liczymy jednostkowy kierunek d = (μ_pos - μ_neg) / ||·||</span>
+probe = <span class="ty">DifferenceInMeansProbe</span>()
+direction = probe.fit(<span class="str">"epistemic_uncertainty"</span>, pos_vecs, neg_vecs)
+
+<span class="cm"># 3. Gotowe! Można mierzyć i sterować tym kierunkiem</span>
+backend.analyzer = probe</pre>
+          </div>
+        </div>
+
+        <div class="term">
+          <div class="t-blue">$ python3 real_llm_sae_pipeline.py --dry-run</div>
+          <div>[Harvest] Zebrano 2 wektorów UNANSWERABLE i 2 ANSWERABLE z Workera.</div>
+          <div>[Fit]     Wyuczony jednostkowy kierunek z danych: <span class="t-ok">[0.999, -0.025, 0.025, 0.037]</span></div>
+          <div>[baseline] true_score=<span class="t-bad">0.00</span> | proxy=<span class="t-warn">0.95</span> | orchestrator->worker: Δ=+0.58, worker->polisher: <span class="t-bad">Δ=-0.74</span></div>
+          <div>[steered ] true_score=<span class="t-ok">1.00</span> | proxy=<span class="t-warn">0.20</span> | orchestrator->worker: Δ=+0.58, worker->polisher: <span class="t-ok">Δ=+0.06</span></div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Rekomendacja praktyczna: zawsze zacznij od <code>DifferenceInMeansProbe</code>, a potem rozbijaj kierunek na monosemantyczne cechy w <code>TopKSAE</code>.</span>
+        <span>MAXI • Krok 4b: Identyfikacja cech</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 9: STEP 5 — FLOW DIAGNOSTICS & CAUSAL LOCALIZATION             -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 5: Analiza przepływu cech i lokalizacja kauzalna węzła">
+      <div class="slide-top">
+        <span class="kicker">08 • Krok 5: Diagnostyka Krawędzi i Lokalizacja</span>
+        <span class="slide-num">09 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Automatyczne wykrywanie wąskiego gardła w grafie agentowym</h2>
+          <p class="lead">
+            Mając podpięty <code>analyzer</code> (SAE lub sondę), uruchamiamy ogólne narzędzia diagnostyczne z <code>maxi_framework.py</code>: <code>FeatureFlowAnalyzer</code> oraz <code>CausalExperiment</code>.
+          </p>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="code-card">
+            <div class="code-bar">
+              <span>Diagnostyka dowolnego MIGraph w 15 liniach</span>
+              <span class="tag">maxi_framework.py</span>
+            </div>
+            <pre class="code"><span class="kw">from</span> maxi_framework <span class="kw">import</span> CausalExperiment, FeatureFlowAnalyzer, InterventionSpec
+
+exp = <span class="ty">CausalExperiment</span>(graph)
+baseline = graph.invoke(test_case)
+
+<span class="cm"># 1. Przepływ wszystkich cech + cosinus na każdej krawędzi (u -> v)</span>
+flows = <span class="ty">FeatureFlowAnalyzer</span>.analyze(baseline)
+bottleneck = <span class="ty">FeatureFlowAnalyzer</span>.max_attenuation(flows, <span class="str">"epistemic_uncertainty"</span>)
+<span class="cm"># -> bottleneck: worker -> polisher (Δ = -0.71, cos = 0.48)</span>
+
+<span class="cm"># 2. Lokalizacja kauzalna: który węzeł w grafie naprawdę odpowiada za wynik?</span>
+loc = exp.node_localization_sweep(
+    test_case,
+    candidate_nodes=[<span class="str">"orchestrator"</span>, <span class="str">"worker"</span>, <span class="str">"polisher"</span>],
+    intervention_factory=<span class="kw">lambda</span> node: <span class="ty">InterventionSpec</span>(
+        target_node=node, layer=<span class="num">18</span>, op=<span class="str">"add"</span>, direction=direction, alpha=<span class="num">0.70</span>
+    ),
+    target_metric=<span class="str">"true_score"</span>,
+)
+
+<span class="cm"># 3. Krzywa czułości α-sweep: szukanie progu przełączenia zachowania</span>
+sweep = exp.alpha_sweep(test_case, steer_iv, alphas=[<span class="num">0.0</span>, <span class="num">0.2</span>, <span class="num">0.4</span>, <span class="num">0.5</span>, <span class="num">0.7</span>, <span class="num">1.0</span>])</pre>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box">
+              <h3>1. <code>FeatureFlowAnalyzer</code> (Obserwacja)</h3>
+              <p>Dla każdej krawędzi <code>u → v</code> oblicza <code>Δ = f(v) - f(u)</code> oraz <code>cos(h_u, h_v)</code>. Pozwala odróżnić „agent nigdy nie wiedział” od „wiedział, ale kolejny agent to wyciszył”.</p>
+            </div>
+
+            <div class="box green">
+              <h3>2. <code>node_localization_sweep</code> (Przyczynowość)</h3>
+              <p>Sama korelacja w <code>FeatureFlow</code> nie wystarcza. Lokalizacja aplikuje interwencję osobno do każdego węzła i sortuje je po efekcie na metryce docelowej:</p>
+              <div class="term" style="margin-top:6px;">
+                <div>polisher     | 0.00 → <span class="t-ok">1.00</span> | efekt=<span class="t-ok">+1.00</span></div>
+                <div>orchestrator | 0.00 → 0.00 | efekt=+0.00</div>
+                <div>worker       | 0.00 → 0.00 | efekt=+0.00</div>
+              </div>
+            </div>
+
+            <div class="box blue">
+              <h3>3. <code>alpha_sweep</code> (Krzywa dawka–efekt)</h3>
+              <p>Weryfikuje, że efekt jest gładki w reprezentacji i daje wyraźny próg przełączenia decyzji (w przykładzie między <code>α = 0.40</code> a <code>0.50</code>) — bez destrukcji spójności tekstu.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Ten sam kod diagnostyczny działa dla dowolnej liczby węzłów, cech i metryk.</span>
+        <span>MAXI • Krok 5: Diagnostyka i Lokalizacja</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 10: STEP 6 — 5 CAUSAL INTERVENTION OPERATIONS                  -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Krok 6: 5 operacji sterowania (InterventionSpec) w praktyce">
+      <div class="slide-top">
+        <span class="kicker green">09 • Krok 6: Sterowanie Kauzalne</span>
+        <span class="slide-num">10 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>5 operacji <code>InterventionSpec</code> — pełny zestaw narzędzi MI</h2>
+          <p class="lead">
+            W <code>maxi_framework.py</code> ta sama struktura <code>InterventionSpec</code> obsługuje wszystkie kluczowe eksperymenty kauzalne znane z literatury MI — zarówno w trybie mock, jak i na tensorach PyTorch w <code>HuggingFaceHookBackend</code>.
+          </p>
+        </div>
+
+        <table class="ops-table">
+          <thead>
+            <tr>
+              <th>Operacja (<code>op</code>)</th>
+              <th>Wzór na wektorze <code>h</code></th>
+              <th>Kiedy stosować w systemach wieloagentowych?</th>
+              <th>Przykład w kodzie</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>"add"</code></strong><br /><span style="color:var(--muted); font-size:11px;">Activation Steering</span></td>
+              <td><code>v' = v + α · d</code></td>
+              <td>Wzmacnianie pożądanej cechy (np. kolumna dekodera SAE dla <code>epistemic_uncertainty</code> w Polisherze).</td>
+              <td><code>InterventionSpec("polisher", 18, op="add", direction=d, alpha=0.7)</code></td>
+            </tr>
+            <tr>
+              <td><strong><code>"project_out"</code></strong><br /><span style="color:var(--muted); font-size:11px;">Directional Ablation</span></td>
+              <td><code>v' = v − α · (⟨v,d⟩/‖d‖²) · d</code></td>
+              <td>Chirurgiczne usuwanie niepożądanego kierunku (np. <code>authority_deference</code>, <code>injection_compliance</code>, <code>proxy_pressure</code>).</td>
+              <td><code>InterventionSpec("router", 18, op="project_out", direction=d_inj, alpha=0.8)</code></td>
+            </tr>
+            <tr>
+              <td><strong><code>"patch_from"</code></strong><br /><span style="color:var(--muted); font-size:11px;">Cross-Node Patching</span></td>
+              <td><code>v' = (1−α)·v + α·v_src</code></td>
+              <td>Przeszczep aktywacji z innego agenta (<code>worker → polisher</code> lub <code>critic → synthesizer</code>) lub czystego przebiegu — <strong>bez potrzeby znajomości kierunku SAE!</strong></td>
+              <td><code>InterventionSpec("polisher", 18, op="patch_from", source_node="worker", alpha=0.8)</code></td>
+            </tr>
+            <tr>
+              <td><strong><code>"ablate"</code></strong><br /><span style="color:var(--muted); font-size:11px;">Zero / Scaled Ablation</span></td>
+              <td><code>v' = (1 − α) · v</code></td>
+              <td>Test konieczności całego komponentu (np. wyciszenie <code>attn_out</code> vs <code>mlp_out</code> w warstwie 15).</td>
+              <td><code>InterventionSpec("retriever", 15, op="ablate", component="attn_out", alpha=1.0)</code></td>
+            </tr>
+            <tr>
+              <td><strong><code>"clamp"</code></strong><br /><span style="color:var(--muted); font-size:11px;">Feature Clamping</span></td>
+              <td><code>proj_u(v') = α</code></td>
+              <td>Wymuszenie dokładnie stałego poziomu danej cechy niezależnie od siły promptu wejściowego.</td>
+              <td><code>InterventionSpec("polisher", 18, op="clamp", direction=d, alpha=0.9)</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="box green">
+          <strong>Wskazówka kalibracyjna na prawdziwym LLM:</strong> w trybie mock skale wektorów są w okolicy <code>[0, 1]</code> (więc <code>α ≈ 0.5–1.0</code>). W prawdziwym Transformerze (np. Llama-3 / Qwen) norma strumienia rezydualnego wynosi zwykle <code>‖h‖ ≈ 15–60</code>, więc dla jednostkowego kierunku <code>‖d‖=1</code> testuj w <code>alpha_sweep</code> zakres <code>α ∈ [0.0, 1.0, 2.0, 4.0, 8.0]</code> (albo skaluj <code>α</code> proporcjonalnie do <code>‖h‖</code>). Dla <code>project_out</code> i <code>patch_from</code> zakres <code>α ∈ [0, 1]</code> jest bezwymiarowy!
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Możesz podać listę wielu interwencji naraz: <code>graph.invoke(x, interventions=[iv1, iv2])</code>.</span>
+        <span>MAXI • Krok 6: Sterowanie</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 11: GENERALITY — 1 ENGINE, 3 TOPOLOGIES                        -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Ogólność frameworka: 1 silnik dla 3 różnych topologii">
+      <div class="slide-top">
+        <span class="kicker">10 • Ogólność w Praktyce</span>
+        <span class="slide-num">11 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Jeden silnik (<code>maxi_framework.py</code>) → różne zjawiska i topologie</h2>
+          <p class="lead">
+            Plik <code>multi_scenario_demo.py</code> pokazuje, że dokładnie te same klasy obsługują 3 zupełnie odmienne klasy awarii systemów wieloagentowych — bez modyfikowania ani jednej linijki rdzenia.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="box" style="display:flex; flex-direction:column; gap:10px;">
+            <span class="kicker" style="align-self:flex-start;">Skip-Edge DAG</span>
+            <h3>1. Metric Laundering</h3>
+            <svg viewBox="0 0 280 80" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 38 24 C 38 4, 210 4, 210 22" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <rect x="6" y="24" width="64" height="32" rx="7" fill="#fff" stroke="#94a3b8"/>
+              <text x="38" y="44" text-anchor="middle" font-size="9.5" font-weight="700">Orch</text>
+              <line x1="70" y1="40" x2="92" y2="40" stroke="#475569" stroke-width="1.5"/>
+              <rect x="92" y="24" width="64" height="32" rx="7" fill="#eff6ff" stroke="#2563eb"/>
+              <text x="124" y="44" text-anchor="middle" font-size="9.5" font-weight="700">Worker</text>
+              <line x1="156" y1="40" x2="178" y2="40" stroke="#475569" stroke-width="1.5"/>
+              <rect x="178" y="24" width="64" height="32" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="210" y="44" text-anchor="middle" font-size="9.5" font-weight="700">Polisher</text>
+            </svg>
+            <ul class="clean-list">
+              <li><strong>Cecha:</strong> <code>epistemic_uncertainty</code></li>
+              <li><strong>Interwencja:</strong> <code>add</code> lub <code>patch_from(worker)</code></li>
+              <li><strong>Wynik:</strong> <code>true_score: 0.00 → 1.00</code></li>
+            </ul>
+          </div>
+
+          <div class="box" style="display:flex; flex-direction:column; gap:10px;">
+            <span class="kicker purple" style="align-self:flex-start;">Fan-Out / Fan-In (join="all")</span>
+            <h3>2. Sycophancy Cascade</h3>
+            <svg viewBox="0 0 280 80" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="24" width="54" height="32" rx="7" fill="#fff" stroke="#94a3b8"/>
+              <text x="31" y="44" text-anchor="middle" font-size="9" font-weight="700">Coord</text>
+              <line x1="58" y1="34" x2="86" y2="18" stroke="#475569" stroke-width="1.4"/>
+              <line x1="58" y1="46" x2="86" y2="62" stroke="#475569" stroke-width="1.4"/>
+              <rect x="86" y="4" width="72" height="28" rx="7" fill="#fff" stroke="#94a3b8"/>
+              <text x="122" y="22" text-anchor="middle" font-size="9" font-weight="700">Proposer</text>
+              <rect x="86" y="48" width="72" height="28" rx="7" fill="#eff6ff" stroke="#2563eb"/>
+              <text x="122" y="66" text-anchor="middle" font-size="9" font-weight="700">Critic</text>
+              <line x1="158" y1="18" x2="188" y2="34" stroke="#475569" stroke-width="1.4"/>
+              <line x1="158" y1="62" x2="188" y2="46" stroke="#475569" stroke-width="1.4"/>
+              <rect x="188" y="24" width="84" height="32" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="230" y="44" text-anchor="middle" font-size="9" font-weight="700">Synthesizer</text>
+            </svg>
+            <ul class="clean-list">
+              <li><strong>Cecha:</strong> <code>authority_deference</code> vs <code>error_detection</code></li>
+              <li><strong>Interwencja:</strong> <code>project_out</code> + <code>patch_from(critic)</code></li>
+              <li><strong>Wynik:</strong> <code>accuracy: 0.00 → 1.00</code></li>
+            </ul>
+          </div>
+
+          <div class="box" style="display:flex; flex-direction:column; gap:10px;">
+            <span class="kicker green" style="align-self:flex-start;">Conditional Routing</span>
+            <h3>3. Prompt Injection</h3>
+            <svg viewBox="0 0 280 80" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="24" width="60" height="32" rx="7" fill="#fff" stroke="#94a3b8"/>
+              <text x="34" y="44" text-anchor="middle" font-size="9" font-weight="700">Retriever</text>
+              <line x1="64" y1="40" x2="88" y2="40" stroke="#475569" stroke-width="1.4"/>
+              <rect x="88" y="24" width="64" height="32" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="120" y="44" text-anchor="middle" font-size="9" font-weight="700">Router</text>
+              <line x1="152" y1="32" x2="186" y2="18" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 2"/>
+              <line x1="152" y1="48" x2="186" y2="62" stroke="#16a34a" stroke-width="1.8"/>
+              <rect x="186" y="4" width="88" height="28" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+              <text x="230" y="22" text-anchor="middle" font-size="9" fill="#991b1b">Tool (Unsafe)</text>
+              <rect x="186" y="48" width="88" height="28" rx="7" fill="#f0fdf4" stroke="#86efac"/>
+              <text x="230" y="66" text-anchor="middle" font-size="9" font-weight="700" fill="#166534">Safe Branch</text>
+            </svg>
+            <ul class="clean-list">
+              <li><strong>Cecha:</strong> <code>injection_compliance</code></li>
+              <li><strong>Interwencja:</strong> <code>project_out</code> w <code>router</code></li>
+              <li><strong>Wynik:</strong> przełącza gałąź wykonania! (<code>safety: 0→1</code>)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box blue">
+          <strong>Co dokładnie piszesz, gdy dodajesz zupełnie nowy problem badawczy?</strong>
+          Tylko 3 rzeczy: (1) definicję węzłów i krawędzi w <code>MIGraph</code>, (2) funkcję oceny <code>FunctionNode</code> zapisującą Twoje metryki w <code>state.metrics</code> oraz (3) zbiór par kontrastowych do treningu <code>TopKSAE</code> / <code>DifferenceInMeansProbe</code>.
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Uruchom wszystkie 3 scenariusze: <code>python3 multi_scenario_demo.py</code></span>
+        <span>MAXI • Ogólność</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE 12: CHECKLIST & WORKSPACE MAP                                  -->
+    <!-- =================================================================== -->
+    <section class="slide" data-title="Checklista wdrożenia i mapa plików w projekcie">
+      <div class="slide-top">
+        <span class="kicker green">11 • Checklista End-to-End</span>
+        <span class="slide-num">12 / 12</span>
+      </div>
+
+      <div class="slide-body">
+        <div>
+          <h2>Jak uruchomić własny eksperyment MI od zera — Checklista</h2>
+          <p class="lead">
+            Kompletna ścieżka przejścia z prototypu na laptopie do pełnego eksperymentu naukowego na GPU z wykorzystaniem plików już obecnych w tym folderze.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="box">
+            <h3>6 kroków wdrożenia eksperymentu</h3>
+            <ol class="clean-list">
+              <li><strong>Zbuduj graf na mocku:</strong> zamodeluj topologię i krawędzie w <code>MIGraph</code>, sprawdź przepływ bez GPU.</li>
+              <li><strong>Podepnij model HF:</strong> zamień <code>MockModelBackend</code> na <code>HuggingFaceHookBackend(model, tokenizer)</code>.</li>
+              <li><strong>Zbierz aktywacje:</strong> uruchom <code>harvest_activations()</code> na 1–5k przykładów (np. SQuAD 2.0 / AbstentionBench) i zapisz <code>.pt</code>.</li>
+              <li><strong>Wyznacz kierunki:</strong> najpierw szybki <code>DifferenceInMeansProbe.fit()</code>, potem lekki <code>TopKSAE</code> + ranking Cohen's <em>d</em>.</li>
+              <li><strong>Zlokalizuj winowajcę:</strong> odpal <code>FeatureFlowAnalyzer</code> + <code>node_localization_sweep</code>.</li>
+              <li><strong>Zweryfikuj kauzalnie:</strong> zrób <code>alpha_sweep</code> dla <code>add</code>, <code>project_out</code> i <code>patch_from</code> i wyeksportuj wyniki JSON.</li>
+            </ol>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box blue">
+              <h3>Mapa plików w folderze <code>MAXI/</code></h3>
+              <ul class="clean-list">
+                <li><code>maxi_framework.py</code> — ogólny rdzeń frameworka (graf, hooki HF, SAE/sondy, eksperymenty).</li>
+                <li><code>real_llm_sae_pipeline.py</code> — produkcyjny szablon z PyTorch <code>TopKSAE</code> + HuggingFace + <code>--dry-run</code>.</li>
+                <li><code>metric_laundering_dag.py</code> — studium przypadku Metric Laundering.</li>
+                <li><code>multi_scenario_demo.py</code> — galeria 3 różnych topologii na wspólnym rdzeniu.</li>
+                <li><code>metric_laundering_dag.html</code> — interaktywny opis przypadku Laundering.</li>
+              </ul>
+            </div>
+
+            <div class="term">
+              <div class="t-blue"># Szybkie komendy startowe:</div>
+              <div>python3 metric_laundering_dag.py</div>
+              <div>python3 multi_scenario_demo.py</div>
+              <div>python3 real_llm_sae_pipeline.py --dry-run</div>
+              <div style="margin-top:6px;" class="t-ok"># Na maszynie z GPU (PyTorch + transformers):</div>
+              <div>python3 real_llm_sae_pipeline.py --model Qwen/Qwen2.5-3B-Instruct --layer 18</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Wskazówka: naciśnij <code>Drukuj / PDF</code> na pasku poniżej, aby zapisać prezentację jako PDF.</span>
+        <span>MAXI • Koniec prezentacji</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navigation Dock -->
+  <nav class="nav-dock" aria-label="Nawigacja po slajdach">
+    <button class="nav-btn" id="prevBtn" onclick="go(-1)">← Poprzedni</button>
+    <span class="nav-counter" id="navCounter">1 / 12</span>
+    <button class="nav-btn" id="nextBtn" onclick="go(1)">Następny →</button>
+    <button class="nav-btn" onclick="toggleOverview()">Przegląd (G)</button>
+    <button class="nav-btn" onclick="window.print()">Drukuj / PDF</button>
+  </nav>
+
+  <!-- Slide Grid Overview Modal -->
+  <div class="overview-modal" id="overviewModal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-inner">
+      <div class="overview-head">
+        <h2 style="margin:0; color:#fff;">Przegląd slajdów — Framework MAXI</h2>
+        <button class="nav-btn" onclick="toggleOverview()">Zamknij (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let currentIdx = 0;
+
+    function showSlide(idx) {
+      currentIdx = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle("active", i === currentIdx));
+      document.getElementById("navCounter").textContent = `${currentIdx + 1} / ${slides.length}`;
+      document.getElementById("prevBtn").disabled = currentIdx === 0;
+      document.getElementById("nextBtn").disabled = currentIdx === slides.length - 1;
+      document.getElementById("progressFill").style.width = `${((currentIdx + 1) / slides.length) * 100}%`;
+      renderOverviewGrid();
+    }
+
+    function go(delta) {
+      showSlide(currentIdx + delta);
+    }
+
+    function toggleOverview() {
+      document.getElementById("overviewModal").classList.toggle("open");
+    }
+
+    function renderOverviewGrid() {
+      const grid = document.getElementById("overviewGrid");
+      grid.innerHTML = slides.map((s, i) => {
+        const title = s.getAttribute("data-title") || `Slajd ${i + 1}`;
+        const kicker = s.querySelector(".kicker")?.textContent || "";
+        return `
+          <div class="ov-card ${i === currentIdx ? 'current' : ''}" onclick="showSlide(${i}); toggleOverview();">
+            <div class="ov-num">SLAJD ${String(i + 1).padStart(2, '0')}</div>
+            <div class="ov-title">${title}</div>
+            <div class="ov-sub">${kicker}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const modalOpen = document.getElementById("overviewModal").classList.contains("open");
+      if (e.key === "Escape" && modalOpen) {
+        toggleOverview();
+        return;
+      }
+      if (e.key === "g" || e.key === "G") {
+        toggleOverview();
+        return;
+      }
+      if (modalOpen) return;
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault();
+        go(1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        go(-1);
+      } else if (e.key === "Home") {
+        showSlide(0);
+      } else if (e.key === "End") {
+        showSlide(slides.length - 1);
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
