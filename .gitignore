@@ -10,3 +10,4 @@ venv/
 *.safetensors
 *.json
 !examples/*.json
+!results/*.json

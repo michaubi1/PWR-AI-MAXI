@@ -581,15 +581,40 @@ class HuggingFaceHookBackend:
         analyzer: Optional[FeatureAnalyzer] = None,
         layer_accessor: Optional[Callable[[Any, int], Any]] = None,
         generation_kwargs: Optional[Dict[str, Any]] = None,
+        use_chat_template: bool = True,
+        system_prompts: Optional[Dict[str, str]] = None,
     ) -> None:
         self.model = model
         self.tokenizer = tokenizer
         self.analyzer = analyzer
         self.layer_accessor = layer_accessor
+        self.use_chat_template = use_chat_template
+        self.system_prompts = system_prompts or {}
         self.generation_kwargs = generation_kwargs or {
             "max_new_tokens": 128,
             "do_sample": False,
         }
+
+    def _format_prompt(self, node_name: str, prompt: Any) -> str:
+        """Applies the model's chat template for Instruct models when available."""
+        if not self.use_chat_template or not hasattr(self.tokenizer, "apply_chat_template"):
+            return str(prompt)
+        if isinstance(prompt, list):
+            messages = prompt
+        else:
+            messages = []
+            sys_msg = self.system_prompts.get(node_name)
+            if sys_msg:
+                messages.append({"role": "system", "content": sys_msg})
+            messages.append({"role": "user", "content": str(prompt)})
+        try:
+            return self.tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        except Exception:
+            return str(prompt)
 
     def _get_layer_module(self, layer_idx: int) -> Any:
         if self.layer_accessor is not None:
@@ -680,15 +705,20 @@ class HuggingFaceHookBackend:
             site_ivs: List[InterventionSpec] = spec["ivs"]
             call_counter = {"n": 0}
 
-            def _process_hidden(hidden: Any) -> Any:
-                step = call_counter["n"]
-                call_counter["n"] += 1
+            def _process_hidden(
+                hidden: Any,
+                _hooks: List[HookSpec] = site_hooks,
+                _ivs: List[InterventionSpec] = site_ivs,
+                _ctr: Dict[str, int] = call_counter,
+            ) -> Any:
+                step = _ctr["n"]
+                _ctr["n"] += 1
 
-                for iv in site_ivs:
+                for iv in _ivs:
                     if iv.token_scope == "all_steps" or step == 0:
                         hidden = _apply_tensor_intervention(hidden, iv)
 
-                for h in site_hooks:
+                for h in _hooks:
                     if h.token_position == "last_prompt" and step == 0:
                         captured[h.key] = hidden[0, -1, :].detach().float().cpu().tolist()
                     elif h.token_position == "mean_prompt" and step == 0:
@@ -714,13 +744,17 @@ class HuggingFaceHookBackend:
                 handles.append(module.register_forward_hook(_fwd_hook))
 
         try:
-            inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+            formatted = self._format_prompt(node_name, prompt)
+            inputs = self.tokenizer(formatted, return_tensors="pt").to(self.model.device)
+            gen_kwargs = dict(self.generation_kwargs)
+            if "pad_token_id" not in gen_kwargs and self.tokenizer.eos_token_id is not None:
+                gen_kwargs["pad_token_id"] = self.tokenizer.eos_token_id
             with torch.no_grad():
-                out_ids = self.model.generate(**inputs, **self.generation_kwargs)
+                out_ids = self.model.generate(**inputs, **gen_kwargs)
             gen_text = self.tokenizer.decode(
                 out_ids[0][inputs["input_ids"].shape[1]:],
                 skip_special_tokens=True,
-            )
+            ).strip()
         finally:
             for handle in handles:
                 handle.remove()
