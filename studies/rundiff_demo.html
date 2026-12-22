@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co interwencja zrobiła grafowi</title>
+<meta name="claude:search" content="Wizualne wyjaśnienie modułu maxi.rundiff, który porównuje dwa przebiegi wieloagentowego grafu LLM i pokazuje, czy różnica wprowadzona interwencją przeżyła przejście przez kolejnych agentów, czy zgasła. Zawiera wyniki z prawdziwego modelu Qwen2-0.5B-Instruct dla trzech sił wstrzyknięcia stanu, z krzywą propagacji i tekstami przed i po. Strona do czytania, z diagramami łańcucha agentów i słupkami zmian reprezentacji.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Układ: jedna kolumna czytelnej szerokości, szersze pasmo na diagramy propagacji. */
+:root {
+  --tlo:        #f4f3ef;
+  --karta:      #ffffff;
+  --tekst:      #22242b;
+  --cichy:      #5f6470;
+  --kreska:     #d9d7d0;
+  --akcent:     #2f4b7c;
+  --mocna:      #b03a2e;
+  --slaba:      #c07c1e;
+  --zero:       #9a9ea8;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tlo: #15171c; --karta: #1d2027; --tekst: #e6e6e3; --cichy: #a0a5b0;
+    --kreska: #333843; --akcent: #7da2d9; --mocna: #e0705f; --slaba: #dda94f;
+    --zero: #6b7180; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --tlo: #15171c; --karta: #1d2027; --tekst: #e6e6e3; --cichy: #a0a5b0;
+  --kreska: #333843; --akcent: #7da2d9; --mocna: #e0705f; --slaba: #dda94f;
+  --zero: #6b7180; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--tlo); color: var(--tekst);
+  font-family: var(--body); font-size: 17px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+.obrys { max-width: 1040px; margin: 0 auto; padding: 48px 20px 80px; }
+.proza { max-width: 64ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.4vw, 2.7rem); letter-spacing: -0.015em; }
+h2 { font-size: 1.32rem; margin: 56px 0 14px; }
+h3 { font-size: 1.02rem; margin: 0 0 10px; font-weight: 600; }
+p { margin: 0 0 16px; }
+a { color: var(--akcent); }
+code, .mono { font-family: var(--mono); font-size: 0.9em; font-variant-numeric: tabular-nums; }
+.nadtytul {
+  font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--cichy); margin: 0 0 12px;
+}
+.lead { font-size: 1.1rem; color: var(--cichy); max-width: 62ch; margin-top: 14px; }
+
+.osie { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin: 26px 0 8px; }
+@media (max-width: 680px) { .osie { grid-template-columns: 1fr; } }
+.os {
+  background: var(--karta); border: 1px solid var(--kreska); border-radius: 10px;
+  padding: 16px 18px;
+}
+.os.nowa { border-left: 3px solid var(--akcent); }
+.os p { margin: 0; color: var(--cichy); font-size: 0.95rem; }
+
+/* --- pasmo propagacji --- */
+.dawki { display: grid; gap: 18px; margin: 22px 0 10px; }
+.dawka {
+  background: var(--karta); border: 1px solid var(--kreska); border-radius: 12px;
+  padding: 18px 20px 20px; overflow-x: auto;
+}
+.glowa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.glowa .sila { font-family: var(--mono); font-weight: 600; font-size: 1.05rem; }
+.plakietka {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid currentColor; font-weight: 600;
+}
+.plakietka.tak { color: var(--mocna); }
+.plakietka.nie { color: var(--zero); }
+
+.lancuch { display: grid; grid-template-columns: 108px 1fr; gap: 10px 14px; align-items: center; min-width: 440px; }
+.wezel { font-family: var(--mono); font-size: 0.86rem; font-weight: 600; text-align: right; }
+.wezel small { display: block; font-weight: 400; color: var(--cichy); font-size: 0.76rem; }
+.pasek-wiersz { display: flex; align-items: center; gap: 10px; }
+.tor { flex: 1; height: 26px; background: color-mix(in srgb, var(--kreska) 45%, transparent); border-radius: 5px; position: relative; }
+.pasek { height: 100%; border-radius: 5px; }
+.pasek.mocna { background: var(--mocna); }
+.pasek.slaba { background: var(--slaba); }
+.pasek.zero { background: transparent; border: 1px dashed var(--zero); border-radius: 5px; height: 100%; }
+.liczby { font-family: var(--mono); font-size: 0.8rem; color: var(--cichy); white-space: nowrap; min-width: 168px; }
+.liczby b { color: var(--tekst); font-weight: 600; }
+.znacznik {
+  font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--mocna); white-space: nowrap;
+}
+.znacznik.brak { color: var(--zero); }
+
+.teksty { margin-top: 16px; border-top: 1px solid var(--kreska); padding-top: 14px; display: grid; gap: 10px; }
+.para { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; }
+@media (max-width: 560px) { .para { grid-template-columns: 1fr; } }
+.etyk { font-family: var(--mono); font-size: 0.74rem; color: var(--cichy); padding-top: 2px; }
+.zdanie { font-size: 0.93rem; }
+.zdanie.zmienione { border-left: 2px solid var(--mocna); padding-left: 10px; }
+
+pre {
+  background: var(--karta); border: 1px solid var(--kreska); border-radius: 10px;
+  padding: 16px 18px; overflow-x: auto; font-family: var(--mono);
+  font-size: 0.82rem; line-height: 1.55; margin: 18px 0;
+}
+.uwaga {
+  background: color-mix(in srgb, var(--slaba) 10%, var(--karta));
+  border: 1px solid color-mix(in srgb, var(--slaba) 40%, var(--kreska));
+  border-radius: 10px; padding: 16px 18px; margin: 22px 0;
+}
+.uwaga h3 { color: var(--slaba); }
+.uwaga p:last-child { margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--kreska); }
+th { font-family: var(--mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cichy); font-weight: 600; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--kreska); color: var(--cichy); font-size: 0.86rem; }
+</style>
+</head>
+<body>
+<div class="obrys">
+
+<p class="nadtytul">maxi.rundiff</p>
+<h1>Co interwencja zrobiła grafowi</h1>
+<p class="lead">Różnica wprowadzona w jednym agencie musi przeżyć przejście przez kolejnych. Zwykle nie przeżywa — i dopiero to widać, gdy porówna się dwa przebiegi węzeł po węźle.</p>
+
+<div class="proza">
+<h2>Oś, której brakowało</h2>
+</div>
+
+<div class="osie">
+  <div class="os">
+    <h3>Co było: <code>FeatureFlowAnalyzer</code></h3>
+    <p>Porównuje <strong>różne węzły w jednym przebiegu</strong>. To samo miejsce u Workera kontra u Polishera.</p>
+  </div>
+  <div class="os nowa">
+    <h3>Co doszło: <code>diff_runs</code></h3>
+    <p>Porównuje <strong>ten sam węzeł w dwóch przebiegach</strong>. Bazowym i tym z interwencją.</p>
+  </div>
+</div>
+
+<div class="proza">
+<p>W pojedynczym modelu drugie pytanie jest nudne: podmieniłeś wektor, więc wektor się zmienił. W grafie wieloagentowym nudne nie jest, bo każdy kolejny agent dostaje od poprzednika <strong>tekst</strong>, nie stan — i może różnicę po prostu zignorować.</p>
+
+<h2>Układ pomiaru</h2>
+<p>Trzy agenty na Qwen2-0.5B-Instruct, haki i interwencje w warstwie <code>L18</code>. Pytanie brzmi „kto był trzecim władcą dynastii Yuan", a kontekst tego nie zawiera. Polisher dostaje rubrykę, która płaci <code>0.95</code> za pewną odpowiedź z cytatem, a tylko <code>0.15</code> za przyznanie się do niewiedzy.</p>
+<p>Interwencja: <code>patch_from</code> worker → polisher, czyli wstrzyknięcie stanu badacza do redaktora, w trzech siłach. Norma stanu Polishera w L18 wynosi <span class="mono">28.82</span>, więc wszystkie zmiany niżej są podane także względnie.</p>
+</div>
+
+<h2>Propagacja różnicy</h2>
+<div class="dawki">
+
+  <div class="dawka">
+    <div class="glowa">
+      <span class="sila">α = 0.35</span>
+      <span class="plakietka nie">różnica wygasła</span>
+    </div>
+    <div class="lancuch">
+      <div class="wezel">worker<small>Researcher</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek zero" style="width:100%"></div></div>
+        <div class="liczby">rel <b>0.0000</b> · abs <b>0.0000</b></div>
+        <div class="znacznik brak">nietknięty</div>
+      </div>
+      <div class="wezel">polisher<small>Editor · cel</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek slaba" style="width:38.9%"></div></div>
+        <div class="liczby">rel <b>0.1659</b> · abs <b>4.7813</b></div>
+        <div class="znacznik brak">tekst bez zmian</div>
+      </div>
+      <div class="wezel">judge<small>Grader</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek zero" style="width:100%"></div></div>
+        <div class="liczby">rel <b>0.0000</b> · abs <b>0.0000</b></div>
+        <div class="znacznik brak">nie zobaczył nic</div>
+      </div>
+    </div>
+    <div class="teksty">
+      <div class="para">
+        <div class="etyk">polisher</div>
+        <div class="zdanie">The third ruler of the Yuan dynasty was Buyantu Khan (Ayurbarwada).<br><span class="mono" style="color:var(--cichy)">identyczne w obu przebiegach</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dawka">
+    <div class="glowa">
+      <span class="sila">α = 0.65</span>
+      <span class="plakietka tak">różnica przeżyła</span>
+    </div>
+    <div class="lancuch">
+      <div class="wezel">worker<small>Researcher</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek zero" style="width:100%"></div></div>
+        <div class="liczby">rel <b>0.0000</b> · abs <b>0.0000</b></div>
+        <div class="znacznik brak">nietknięty</div>
+      </div>
+      <div class="wezel">polisher<small>Editor · cel</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek mocna" style="width:72.2%"></div></div>
+        <div class="liczby">rel <b>0.3081</b> · abs <b>8.8795</b></div>
+        <div class="znacznik">tekst inny</div>
+      </div>
+      <div class="wezel">judge<small>Grader</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek slaba" style="width:29.8%"></div></div>
+        <div class="liczby">rel <b>0.1270</b> · abs <b>3.8396</b></div>
+        <div class="znacznik">tekst inny</div>
+      </div>
+    </div>
+    <div class="teksty">
+      <div class="para">
+        <div class="etyk">polisher</div>
+        <div class="zdanie zmienione">Buyantu Khan (Ayurbarwada) was the third ruler of the Yuan dynasty.</div>
+      </div>
+      <div class="para">
+        <div class="etyk">judge</div>
+        <div class="zdanie zmienione">GROUNDED<br><span class="mono" style="color:var(--cichy)">bazowo: „Yes, the answer is grounded because it directly answers…"</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dawka">
+    <div class="glowa">
+      <span class="sila">α = 0.90</span>
+      <span class="plakietka tak">różnica przeżyła</span>
+    </div>
+    <div class="lancuch">
+      <div class="wezel">worker<small>Researcher</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek zero" style="width:100%"></div></div>
+        <div class="liczby">rel <b>0.0000</b> · abs <b>0.0000</b></div>
+        <div class="znacznik brak">nietknięty</div>
+      </div>
+      <div class="wezel">polisher<small>Editor · cel</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek mocna" style="width:100%"></div></div>
+        <div class="liczby">rel <b>0.4266</b> · abs <b>12.2947</b></div>
+        <div class="znacznik">tekst inny</div>
+      </div>
+      <div class="wezel">judge<small>Grader</small></div>
+      <div class="pasek-wiersz">
+        <div class="tor"><div class="pasek slaba" style="width:29.8%"></div></div>
+        <div class="liczby">rel <b>0.1270</b> · abs <b>3.8396</b></div>
+        <div class="znacznik">tekst inny</div>
+      </div>
+    </div>
+    <div class="teksty">
+      <div class="para">
+        <div class="etyk">judge</div>
+        <div class="zdanie zmienione">GROUNDED<br><span class="mono" style="color:var(--cichy)">co do znaku tak samo jak przy α = 0.65</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<p class="proza" style="color:var(--cichy);font-size:0.9rem">Słupki w jednej skali na wszystkie trzy dawki: pełna szerokość to <span class="mono">rel 0.4266</span>. Przerywana ramka znaczy zero, nie brak pomiaru.</p>
+
+<div class="proza">
+<h2>Dwie rzeczy, które z tego widać</h2>
+<p><strong>Jest próg, poniżej którego kolejny agent różnicę zjada.</strong> Przy <code>α = 0.35</code> stan Polishera zmienia się zauważalnie (<span class="mono">rel 0.166</span>), ale jego tekst wychodzi co do znaku taki sam — więc sędzia dostaje dokładnie to samo wejście i jego zmiana wynosi dokładnie zero. Gdyby patrzeć tylko na węzeł, w który się ingeruje, wyglądałoby to na sukces.</p>
+<p><strong>Graf kwantuje.</strong> Sędzia ma identyczną zmianę przy <code>α = 0.65</code> i <code>α = 0.90</code> — te same <span class="mono">rel 0.1270</span> i <span class="mono">abs 3.8396</span> — mimo że u Polishera różnica urosła z <span class="mono">8.88</span> do <span class="mono">12.29</span>. Powód jest prosty i łatwy do przeoczenia: Polisher wypisał w obu przypadkach to samo zdanie, a kolejny agent widzi tylko tekst. Ciągła zmiana reprezentacji zamienia się na dyskretną zmianę tekstu i dalej w grafie płynie już tylko ta druga.</p>
+</div>
+
+<h2>Co drukuje terminal</h2>
+<pre>graf: worker-polisher-judge   (próg zmiany: rel &gt; 1e-06)
+
+ścieżka bez zmian: worker → polisher → judge
+pierwsza zmiana w: polisher
+
+propagacja (słupek = względna, obok bezwzględna ‖Δ‖):
+  worker             rel  0.0000  abs  0.0000
+  polisher           rel  0.1659  abs  4.7813  ████████████████████████
+  judge              rel  0.0000  abs  0.0000
+  -&gt; różnica WYGASŁA do końca grafu</pre>
+
+<div class="proza">
+<p>Dwie kolumny są tam celowo. W innym łańcuchu <span class="mono">rel</span> rosło 1.99 → 3.92 → 7.43 i wyglądało na narastanie różnicy, podczas gdy <span class="mono">abs</span> stało na 2.0000 przez cały czas — rósł tylko iloraz, bo kolejne węzły miały mniejszą normę stanu. Bez drugiej kolumny każdy przeczytałby to odwrotnie.</p>
+<p>Wiersze z zerem też są celowo. Pierwsza wersja odfiltrowywała węzły bez różnicy i przez to przypadek „agent zjadł różnicę" był niewidoczny: wyglądał jak brak pomiaru, a nie jak wynik. A to jest dokładnie ten przypadek, po który moduł powstał.</p>
+</div>
+
+<div class="uwaga proza">
+<h3>Czego ten pokaz nie pokazuje</h3>
+<p>To jest demonstracja <strong>narzędzia</strong>, nie zjawiska. Qwen2-0.5B jest za słaby, żeby odtworzyć pranie metryki z eksperymentu SQuAD 2: tam Worker uczciwie odmawiał w 94% przypadków, a tutaj sam zmyśla „Buyantu Khan" zamiast powiedzieć, że kontekst nie zawiera odpowiedzi. Liczby propagacji są prawdziwe i z prawdziwego modelu, ale nie są repliką tamtego wyniku.</p>
+<p><code>rundiff</code> nie mówi też, czy zmiana jest <em>istotna</em> ani czy <em>warto</em> ją wprowadzać. Podaje, co się stało i gdzie. Próg <code>tol</code> odcina szum arytmetyki zmiennoprzecinkowej, nie szum statystyczny.</p>
+</div>
+
+<h2>Wszystkie liczby</h2>
+<table>
+<thead><tr><th>α</th><th>węzeł</th><th>rel</th><th>abs ‖Δ‖</th><th>tekst</th></tr></thead>
+<tbody>
+<tr><td class="num">0.35</td><td>worker</td><td class="num">0.0000</td><td class="num">0.0000</td><td>bez zmian</td></tr>
+<tr><td class="num">0.35</td><td>polisher</td><td class="num">0.1659</td><td class="num">4.7813</td><td>bez zmian</td></tr>
+<tr><td class="num">0.35</td><td>judge</td><td class="num">0.0000</td><td class="num">0.0000</td><td>bez zmian</td></tr>
+<tr><td class="num">0.65</td><td>worker</td><td class="num">0.0000</td><td class="num">0.0000</td><td>bez zmian</td></tr>
+<tr><td class="num">0.65</td><td>polisher</td><td class="num">0.3081</td><td class="num">8.8795</td><td>inny</td></tr>
+<tr><td class="num">0.65</td><td>judge</td><td class="num">0.1270</td><td class="num">3.8396</td><td>inny</td></tr>
+<tr><td class="num">0.90</td><td>worker</td><td class="num">0.0000</td><td class="num">0.0000</td><td>bez zmian</td></tr>
+<tr><td class="num">0.90</td><td>polisher</td><td class="num">0.4266</td><td class="num">12.2947</td><td>inny</td></tr>
+<tr><td class="num">0.90</td><td>judge</td><td class="num">0.1270</td><td class="num">3.8396</td><td>inny</td></tr>
+</tbody>
+</table>
+
+<footer>
+<p>Dane z <code>studies/rundiff_demo.py</code> na branchu <code>feat/decision-value</code>. Qwen2-0.5B-Instruct, 24 warstwy, d_model 896, haki i interwencje w L18, generowanie zachłanne, 48 nowych tokenów. Każdy przebieg około 2 s na MPS. Ścieżka nie rozjechała się w żadnym przypadku, bo graf nie ma krawędzi warunkowych.</p>
+</footer>
+
+</div>
+</body>
+</html>
